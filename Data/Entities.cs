@@ -16,6 +16,7 @@ public enum MessageType { Text, System, Image, File }
 public class AppUser : IdentityUser
 {
     public string DisplayName { get; set; } = "";
+    public string? AvatarUrl { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 }
 
@@ -24,6 +25,7 @@ public class Conversation
     public int Id { get; set; }
     public ConversationType Type { get; set; }
     public string? Name { get; set; }
+    public string? Theme { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
     public List<ConversationMember> Members { get; set; } = [];
     public List<Message> Messages { get; set; } = [];

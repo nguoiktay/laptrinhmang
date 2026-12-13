@@ -5,15 +5,17 @@ namespace ChatApp;
 
 public record RegisterRequest(string UserName, string? DisplayName, string Password);
 public record LoginRequest(string UserName, string Password);
-public record UserDto(string Id, string UserName, string DisplayName);
+public record UserDto(string Id, string UserName, string DisplayName, string? AvatarUrl);
+public record UpdateProfileRequest(string? DisplayName, string? AvatarUrl);
 public record LoginResponse(string Token, UserDto User);
 
 public record CreateConversationRequest(ConversationType Type, string? Name, List<string> MemberIds);
 public record RenameConversationRequest(string Name);
 public record MuteConversationRequest(bool IsMuted);
+public record ThemeConversationRequest(string? Theme);
 public record AddMemberRequest(string UserId);
-public record MemberDto(string UserId, string DisplayName, MemberRole Role, long LastReadMessageId);
-public record ConversationDto(int Id, ConversationType Type, string? Name, List<MemberDto> Members, MessageDto? LastMessage, int Unread, bool IsMuted);
+public record MemberDto(string UserId, string DisplayName, MemberRole Role, long LastReadMessageId, string? AvatarUrl);
+public record ConversationDto(int Id, ConversationType Type, string? Name, List<MemberDto> Members, MessageDto? LastMessage, int Unread, bool IsMuted, string? Theme);
 
 public record PushSubscribeRequest(string Endpoint, string P256dh, string Auth);
 public record PushUnsubscribeRequest(string Endpoint);

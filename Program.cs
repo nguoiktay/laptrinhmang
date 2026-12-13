@@ -69,7 +69,10 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-store, no-cache"
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
@@ -80,6 +83,10 @@ app.Run();
 static void EnsureSchema(AppDbContext db)
 {
     db.Database.ExecuteSqlRaw("""
+        IF COL_LENGTH('AspNetUsers', 'AvatarUrl') IS NULL
+            ALTER TABLE AspNetUsers ADD AvatarUrl nvarchar(max) NULL;
+        IF COL_LENGTH('Conversations', 'Theme') IS NULL
+            ALTER TABLE Conversations ADD Theme nvarchar(300) NULL;
         IF COL_LENGTH('Messages', 'AttachmentUrl') IS NULL
             ALTER TABLE Messages ADD AttachmentUrl nvarchar(max) NULL;
         IF COL_LENGTH('Messages', 'AttachmentName') IS NULL

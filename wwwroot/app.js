@@ -18,6 +18,7 @@ let selectedFile = null;
 let editingMessage = null;
 let openReactFor = null;
 let pushSubscribed = false;
+let draftAvatarUrl = null;
 
 const onlineUsers = new Set();
 const typingUsers = new Set();
@@ -25,6 +26,20 @@ const pending = new Map();
 const avatarColors = ['#2563eb', '#0891b2', '#059669', '#d97706', '#dc2626', '#7c3aed', '#db2777', '#4f46e5'];
 const emojis = ['😀', '😂', '😍', '🥰', '😎', '🤔', '😭', '😡', '👍', '👎', '❤️', '🔥', '🎉', '🙏', '👏', '🤝', '👌', '✨', '💯', '🚀', '☕', '✅', '⚡', '😴'];
 const quickReactions = ['👍', '❤️', '😂', '😮', '😢'];
+const chatThemes = [
+    { id: '', nameKey: 'themeDefault', preview: 'linear-gradient(135deg, #eef2f8, #d8e2f3)' },
+    { id: 'messenger', nameKey: 'themeMessenger', preview: 'linear-gradient(135deg, #0084ff, #7c3aed)' },
+    { id: 'sunset', nameKey: 'themeSunset', preview: 'linear-gradient(135deg, #ff512f, #f59e0b)' },
+    { id: 'love', nameKey: 'themeLove', preview: 'linear-gradient(135deg, #f43f5e, #ec4899)' },
+    { id: 'aurora', nameKey: 'themeAurora', preview: 'linear-gradient(135deg, #10b981, #06b6d4)' },
+    { id: 'ocean', nameKey: 'themeOcean', preview: 'linear-gradient(135deg, #0ea5e9, #2563eb)' },
+    { id: 'peach', nameKey: 'themePeach', preview: 'linear-gradient(135deg, #fbbf24, #ea580c)' },
+    { id: 'galaxy', nameKey: 'themeGalaxy', preview: 'linear-gradient(135deg, #1e1b4b, #9333ea)' }
+];
+
+function dateLocale() {
+    return currentLang === 'en' ? 'en-US' : 'vi-VN';
+}
 
 function el(tag, className, text) {
     const element = document.createElement(tag);
@@ -34,13 +49,13 @@ function el(tag, className, text) {
 }
 
 function showError(message) {
-    $('toast').textContent = message;
+    $('toast').textContent = translateServerText(message);
     $('toast').hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => $('toast').hidden = true, 4000);
 }
 
-window.addEventListener('unhandledrejection', event => showError(event.reason?.message || 'Có lỗi xảy ra'));
+window.addEventListener('unhandledrejection', event => showError(event.reason?.message || t('genericError')));
 
 async function api(method, url, body) {
     const response = await fetch(url, {
@@ -51,7 +66,7 @@ async function api(method, url, body) {
     if (response.status === 401) return leave();
 
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error || 'Có lỗi xảy ra');
+    if (!response.ok) throw new Error(translateServerText(data?.error) || t('genericError'));
     return data;
 }
 
@@ -67,7 +82,7 @@ async function uploadFile(file) {
     if (response.status === 401) return leave();
 
     const data = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(data?.error || 'Tải tệp thất bại');
+    if (!response.ok) throw new Error(translateServerText(data?.error) || t('uploadError'));
     return data;
 }
 
@@ -84,11 +99,11 @@ function otherMember(conversation) {
 }
 
 function conversationName(conversation) {
-    return conversation.type === 'Group' ? conversation.name : (otherMember(conversation)?.displayName || 'Cuộc trò chuyện');
+    return conversation.type === 'Group' ? conversation.name : (otherMember(conversation)?.displayName || t('conversationFallback'));
 }
 
 function memberName(conversation, userId) {
-    return conversation?.members.find(m => m.userId === userId)?.displayName || 'Người dùng';
+    return conversation?.members.find(m => m.userId === userId)?.displayName || t('userFallback');
 }
 
 function lastMessageId() {
@@ -107,16 +122,25 @@ function initials(name) {
     return (parts[0][0] || '?').toUpperCase();
 }
 
-function setAvatar(node, name, isGroup, isOnline) {
+function setAvatar(node, name, isGroup, isOnline, avatarUrl) {
     node.classList.toggle('group', !!isGroup);
-    node.style.background = isGroup ? '' : colorFor(name);
-    node.textContent = isGroup ? '👥' : initials(name);
+    node.replaceChildren();
+    if (!isGroup && avatarUrl && avatarUrl.startsWith('/uploads/')) {
+        node.style.background = '';
+        const img = el('img', 'avatar-img');
+        img.src = avatarUrl;
+        img.alt = name || '';
+        node.append(img);
+    } else {
+        node.style.background = isGroup ? '' : colorFor(name);
+        node.textContent = isGroup ? '👥' : initials(name);
+    }
     if (isOnline) node.append(el('span', 'status-dot'));
 }
 
-function makeAvatar(name, isGroup, isOnline, small) {
+function makeAvatar(name, isGroup, isOnline, small, avatarUrl) {
     const node = el('div', 'avatar' + (small ? ' small' : ''));
-    setAvatar(node, name, isGroup, isOnline);
+    setAvatar(node, name, isGroup, isOnline, avatarUrl);
     return node;
 }
 
@@ -132,12 +156,50 @@ $('themeBtn').onclick = () => {
     applyTheme(next);
 };
 
+function applyLang(lang) {
+    currentLang = lang === 'en' ? 'en' : 'vi';
+    localStorage.setItem('lang', currentLang);
+    document.documentElement.lang = currentLang;
+
+    for (const node of document.querySelectorAll('[data-i18n]'))
+        node.textContent = t(node.dataset.i18n);
+    for (const node of document.querySelectorAll('[data-i18n-placeholder]'))
+        node.placeholder = t(node.dataset.i18nPlaceholder);
+    for (const node of document.querySelectorAll('[data-i18n-title]'))
+        node.title = t(node.dataset.i18nTitle);
+
+    const badge = currentLang.toUpperCase();
+    $('authLangBtn').textContent = badge;
+    $('langBtn').textContent = badge;
+
+    setAuthMode(authMode);
+    $('search').placeholder = sidebarTab === 'conversations' ? t('searchConversations') : t('searchUsers');
+
+    if (me) {
+        setConnectionUi(connection?.state === 'Connected');
+        if (!$('pushBtn').hidden) updatePushUi(pushSubscribed);
+        renderConversations();
+        renderUsers();
+        renderHeader();
+        if (currentId) renderMessages();
+        if ($('membersDialog').open) renderMembers();
+        if ($('bgDialog').open) renderBgPresets();
+    }
+}
+
+function toggleLang() {
+    applyLang(currentLang === 'vi' ? 'en' : 'vi');
+}
+
+$('authLangBtn').onclick = toggleLang;
+$('langBtn').onclick = toggleLang;
+
 function setAuthMode(mode) {
     authMode = mode;
     $('loginTab').classList.toggle('active', mode === 'login');
     $('registerTab').classList.toggle('active', mode === 'register');
     $('displayNameField').hidden = mode === 'login';
-    $('authSubmitBtn').textContent = mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản';
+    $('authSubmitBtn').textContent = mode === 'login' ? t('login') : t('createAccount');
     $('password').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
     $('authError').textContent = '';
 }
@@ -160,7 +222,7 @@ async function authenticate(action) {
         localStorage.setItem('me', JSON.stringify(me));
         startChat();
     } catch (error) {
-        $('authError').textContent = error.message;
+        $('authError').textContent = translateServerText(error.message);
     } finally {
         $('authSubmitBtn').disabled = false;
     }
@@ -189,7 +251,7 @@ function setSidebarTab(tab) {
     $('tabUsers').classList.toggle('active', tab === 'users');
     $('conversationList').hidden = tab !== 'conversations';
     $('userList').hidden = tab !== 'users';
-    $('search').placeholder = tab === 'conversations' ? 'Tìm hội thoại...' : 'Tìm người theo tên...';
+    $('search').placeholder = tab === 'conversations' ? t('searchConversations') : t('searchUsers');
     if (tab === 'conversations') renderConversations();
     else loadUsers();
 }
@@ -204,7 +266,7 @@ async function startChat() {
     $('authView').hidden = true;
     $('chatView').hidden = false;
     $('myName').textContent = me.displayName;
-    setAvatar($('myAvatar'), me.displayName, false, false);
+    setAvatar($('myAvatar'), me.displayName, false, false, me.avatarUrl);
 
     buildEmojiPicker();
     await loadConversations();
@@ -218,7 +280,7 @@ async function startChat() {
 }
 
 function setConnectionUi(connected) {
-    $('connectionState').textContent = connected ? 'Đang hoạt động' : 'Đang kết nối lại...';
+    $('connectionState').textContent = connected ? t('active') : t('reconnecting');
     $('connectionState').parentElement.classList.toggle('offline', !connected);
     $('connectionDot').className = 'mini-dot ' + (connected ? 'online' : 'offline');
 }
@@ -236,6 +298,7 @@ async function connect() {
     connection.on('MessageRead', onRead);
     connection.on('OnlineUsers', onOnlineUsers);
     connection.on('PresenceChanged', onPresenceChanged);
+    connection.on('UserUpdated', onUserUpdated);
     connection.on('ConversationCreated', loadConversations);
     connection.on('ConversationUpdated', loadConversations);
     connection.on('MemberAdded', loadConversations);
@@ -273,20 +336,20 @@ function updateUnreadBadge() {
     const total = conversations.reduce((sum, c) => sum + (c.unread || 0), 0);
     $('totalUnread').textContent = total > 99 ? '99+' : total;
     $('totalUnread').hidden = total === 0;
-    document.title = total > 0 ? `(${total}) Chat Realtime` : 'Chat Realtime';
+    document.title = total > 0 ? `(${total}) ${t('appTitle')}` : t('appTitle');
 }
 
 function formatPreview(conversation) {
     const last = conversation.lastMessage;
-    if (!last) return 'Chưa có tin nhắn';
-    if (last.isDeleted) return 'Tin nhắn đã được thu hồi';
+    if (!last) return t('noMessagesYet');
+    if (last.isDeleted) return t('recalledMessage');
 
     let body = last.content;
-    if (!body && last.type === 'Image') body = '📷 Hình ảnh';
-    else if (!body && last.type === 'File') body = '📎 ' + (last.attachmentName || 'Tệp đính kèm');
+    if (!body && last.type === 'Image') body = t('imagePreview');
+    else if (!body && last.type === 'File') body = '📎 ' + (last.attachmentName || t('fileFallback'));
 
-    if (last.type === 'System') return body;
-    if (last.senderId === me.id) return 'Bạn: ' + body;
+    if (last.type === 'System') return translateServerText(body);
+    if (last.senderId === me.id) return t('youPrefix') + body;
     if (conversation.type === 'Group') return last.senderName + ': ' + body;
     return body;
 }
@@ -305,7 +368,8 @@ function renderConversations() {
     $('conversationList').replaceChildren(...filtered.map(conversation => {
         const name = conversationName(conversation);
         const isGroup = conversation.type === 'Group';
-        const isOnline = !isGroup && onlineUsers.has(otherMember(conversation)?.userId);
+        const partner = isGroup ? null : otherMember(conversation);
+        const isOnline = !isGroup && onlineUsers.has(partner?.userId);
 
         const item = el('li', conversation.id === currentId ? 'active' : '');
         const text = el('div', 'text');
@@ -317,7 +381,7 @@ function renderConversations() {
             topRow.append(el('span', 'time', formatListTime(conversation.lastMessage.createdAt)));
 
         text.append(topRow, el('div', 'preview' + (conversation.unread > 0 ? ' unread' : ''), formatPreview(conversation)));
-        item.append(makeAvatar(name, isGroup, isOnline), text);
+        item.append(makeAvatar(name, isGroup, isOnline, false, partner?.avatarUrl), text);
         if (conversation.unread > 0) item.append(el('span', 'pill', conversation.unread > 99 ? '99+' : conversation.unread));
         item.onclick = () => openConversation(conversation.id);
         return item;
@@ -331,11 +395,11 @@ function updateSidebarEmpty(count) {
         $('sidebarEmpty').hidden = count > 0;
         if (count === 0)
             $('sidebarEmpty').textContent = conversations.length === 0
-                ? 'Chưa có hội thoại nào. Chuyển sang tab "Mọi người" để bắt đầu chat.'
-                : 'Không tìm thấy hội thoại phù hợp.';
+                ? t('noConversations')
+                : t('noMatchingConversations');
     } else {
         $('sidebarEmpty').hidden = count > 0;
-        if (count === 0) $('sidebarEmpty').textContent = 'Không tìm thấy người dùng nào.';
+        if (count === 0) $('sidebarEmpty').textContent = t('noUsersFound');
     }
 }
 
@@ -379,6 +443,7 @@ function closeConversation() {
     $('emptyState').hidden = false;
     $('chatView').classList.remove('has-chat');
     $('membersDialog').close();
+    $('bgDialog').close();
     renderConversations();
 }
 
@@ -388,27 +453,29 @@ function renderHeader() {
 
     const name = conversationName(conversation);
     const isGroup = conversation.type === 'Group';
-    const isOnline = !isGroup && onlineUsers.has(otherMember(conversation)?.userId);
+    const partner = isGroup ? null : otherMember(conversation);
+    const isOnline = !isGroup && onlineUsers.has(partner?.userId);
 
-    setAvatar($('headerAvatar'), name, isGroup, isOnline);
+    setAvatar($('headerAvatar'), name, isGroup, isOnline, partner?.avatarUrl);
     $('title').textContent = name;
     $('membersBtn').hidden = !isGroup;
+    applyChatTheme(conversation.theme);
     $('muteBtn').classList.toggle('active', !!conversation.isMuted);
-    $('muteBtn').title = conversation.isMuted ? 'Đang tắt thông báo hội thoại (bấm để bật)' : 'Tắt thông báo hội thoại này';
+    $('muteBtn').title = conversation.isMuted ? t('muteOn') : t('muteOff');
 
     const typingNames = conversation.members.filter(m => typingUsers.has(m.userId)).map(m => m.displayName);
     if (typingNames.length > 0) {
-        $('status').textContent = typingNames.join(', ') + ' đang nhập...';
+        $('status').textContent = typingNames.join(', ') + ' ' + t('typingShort');
         $('typingBar').hidden = false;
         $('typingBar').replaceChildren(
             el('span', 'typing-dots'),
-            el('span', '', typingNames.join(', ') + ' đang nhập tin nhắn...')
+            el('span', '', typingNames.join(', ') + ' ' + t('typingLong'))
         );
         $('typingBar').firstChild.append(el('span'), el('span'), el('span'));
     } else {
         $('typingBar').hidden = true;
-        const base = isGroup ? conversation.members.length + ' thành viên' : (isOnline ? 'Đang online' : 'Offline');
-        $('status').textContent = conversation.isMuted ? base + ' • Đã tắt thông báo' : base;
+        const base = isGroup ? `${conversation.members.length} ${t('membersCount')}` : (isOnline ? t('online') : t('offline'));
+        $('status').textContent = conversation.isMuted ? `${base} • ${t('mutedStatus')}` : base;
     }
 }
 
@@ -420,6 +487,64 @@ $('muteBtn').onclick = async () => {
     conversation.isMuted = isMuted;
     renderHeader();
     renderConversations();
+};
+
+function applyChatTheme(theme) {
+    const view = $('conversationView');
+    const wrap = $('messagesWrap');
+    delete view.dataset.chatTheme;
+    wrap.classList.remove('has-bg');
+    wrap.style.backgroundImage = '';
+
+    if (!theme) return;
+    if (theme.startsWith('/uploads/')) {
+        wrap.classList.add('has-bg');
+        wrap.style.backgroundImage = `url("${theme}")`;
+    } else {
+        view.dataset.chatTheme = theme;
+    }
+}
+
+async function saveChatTheme(theme) {
+    const conversation = currentConversation();
+    if (!conversation) return;
+
+    const res = await api('PUT', `/api/conversations/${currentId}/theme`, { theme });
+    conversation.theme = res.theme;
+    applyChatTheme(res.theme);
+    renderBgPresets();
+}
+
+function renderBgPresets() {
+    const current = currentConversation()?.theme || '';
+    $('bgPresets').replaceChildren(...chatThemes.map(item => {
+        const btn = el('button', 'bg-option' + (current === item.id ? ' active' : ''));
+        btn.type = 'button';
+        const swatch = el('span', 'bg-swatch');
+        swatch.style.background = item.preview;
+        btn.append(swatch, el('span', '', t(item.nameKey)));
+        btn.onclick = () => saveChatTheme(item.id || null);
+        return btn;
+    }));
+}
+
+$('chatThemeBtn').onclick = () => {
+    renderBgPresets();
+    $('bgDialog').showModal();
+};
+
+$('bgCloseBtn').onclick = () => $('bgDialog').close();
+$('bgCloseIcon').onclick = () => $('bgDialog').close();
+$('bgUploadBtn').onclick = () => $('bgFileInput').click();
+$('bgFileInput').onchange = async () => {
+    const file = $('bgFileInput').files[0];
+    $('bgFileInput').value = '';
+    if (!file) return;
+
+    const uploaded = await uploadFile(file);
+    if (!uploaded.isImage) return showError(t('onlyImageError'));
+    await saveChatTheme(uploaded.url);
+    $('bgDialog').close();
 };
 
 function closeMsgSearch() {
@@ -458,7 +583,7 @@ $('msgSearchInput').oninput = () => {
 
 function renderSearchResults(results) {
     if (results.length === 0) {
-        $('msgSearchResults').replaceChildren(el('li', 'sr-empty', 'Không tìm thấy tin nhắn nào'));
+        $('msgSearchResults').replaceChildren(el('li', 'sr-empty', t('noSearchResults')));
         return;
     }
 
@@ -480,7 +605,7 @@ async function jumpToMessage(messageId) {
         await loadOlderMessages();
     }
     const target = $('messages').querySelector(`[data-msg-id="${messageId}"]`);
-    if (!target) return showError('Tin nhắn nằm ngoài phạm vi đã tải');
+    if (!target) return showError(t('msgOutOfRange'));
 
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     target.classList.add('flash');
@@ -495,11 +620,11 @@ function dayKey(value) {
 function dayLabel(value) {
     const date = value ? new Date(value) : new Date();
     const today = new Date();
-    if (dayKey(date) === dayKey(today)) return 'Hôm nay';
+    if (dayKey(date) === dayKey(today)) return t('today');
     const yesterday = new Date(today);
     yesterday.setDate(today.getDate() - 1);
-    if (dayKey(date) === dayKey(yesterday)) return 'Hôm qua';
-    return date.toLocaleDateString('vi-VN');
+    if (dayKey(date) === dayKey(yesterday)) return t('yesterday');
+    return date.toLocaleDateString(dateLocale());
 }
 
 function isSameGroup(a, b) {
@@ -510,17 +635,17 @@ function isSameGroup(a, b) {
 }
 
 function buildBubble(message) {
-    if (message.isDeleted) return el('div', 'bubble deleted', 'Tin nhắn đã được thu hồi');
+    if (message.isDeleted) return el('div', 'bubble deleted', t('recalledMessage'));
 
     const bubble = el('div', 'bubble');
     if (message.type === 'Image' && message.attachmentUrl) {
         const img = el('img', 'msg-image');
         img.src = message.attachmentUrl;
-        img.alt = message.attachmentName || 'Hình ảnh';
+        img.alt = message.attachmentName || t('imageAlt');
         img.onclick = () => window.open(message.attachmentUrl, '_blank');
         bubble.append(img);
     } else if (message.type === 'File' && message.attachmentUrl) {
-        const link = el('a', 'msg-file', '📎 ' + (message.attachmentName || 'Tải tệp'));
+        const link = el('a', 'msg-file', '📎 ' + (message.attachmentName || t('downloadFile')));
         link.href = message.attachmentUrl;
         link.target = '_blank';
         link.download = message.attachmentName || '';
@@ -562,7 +687,7 @@ function buildMessageActions(message, isMine) {
 
     const reactBtn = el('button', 'msg-act-btn', '☺');
     reactBtn.type = 'button';
-    reactBtn.title = 'Thả cảm xúc';
+    reactBtn.title = t('reactAction');
     reactBtn.onclick = event => {
         event.stopPropagation();
         openReactFor = openReactFor === message.id ? null : message.id;
@@ -574,14 +699,14 @@ function buildMessageActions(message, isMine) {
         if (message.type === 'Text' || message.content) {
             const editBtn = el('button', 'msg-act-btn', '✎');
             editBtn.type = 'button';
-            editBtn.title = 'Sửa tin nhắn';
+            editBtn.title = t('editAction');
             editBtn.onclick = () => startEdit(message);
             actions.append(editBtn);
         }
 
         const recallBtn = el('button', 'msg-act-btn', '↩');
         recallBtn.type = 'button';
-        recallBtn.title = 'Thu hồi tin nhắn';
+        recallBtn.title = t('recallAction');
         recallBtn.onclick = () => recallMessage(message);
         actions.append(recallBtn);
     }
@@ -616,7 +741,7 @@ function renderMessages(scroll) {
         }
 
         if (message.type === 'System') {
-            nodes.push(el('div', 'system', message.content));
+            nodes.push(el('div', 'system', translateServerText(message.content)));
             continue;
         }
 
@@ -655,12 +780,12 @@ function renderMessages(scroll) {
 
         if (!sameAsNext || !message.id || message === lastMine || message.editedAt) {
             const meta = el('div', 'meta');
-            meta.append(el('span', '', message.id ? formatTime(message.createdAt) : 'Đang gửi...'));
+            meta.append(el('span', '', message.id ? formatTime(message.createdAt) : t('sending')));
             if (message.editedAt && !message.isDeleted)
-                meta.append(el('span', '', '• đã chỉnh sửa'));
+                meta.append(el('span', '', t('editedTag')));
             if (message === lastMine) {
                 const seen = seenText(conversation, message);
-                meta.append(el('span', '', seen ? '✓✓ ' + seen : '✓ Đã gửi'));
+                meta.append(el('span', '', seen ? '✓✓ ' + seen : t('sent')));
             }
             row.append(meta);
         }
@@ -678,13 +803,13 @@ function renderMessages(scroll) {
 }
 
 function formatTime(value) {
-    return new Date(value).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    return new Date(value).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatListTime(value) {
     const date = new Date(value);
     if (dayKey(date) === dayKey(new Date())) return formatTime(value);
-    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    return date.toLocaleDateString(dateLocale(), { day: '2-digit', month: '2-digit' });
 }
 
 function seenText(conversation, message) {
@@ -693,7 +818,7 @@ function seenText(conversation, message) {
         .map(m => m.displayName);
 
     if (names.length === 0) return '';
-    return conversation.type === 'Group' ? 'Đã xem: ' + names.join(', ') : 'Đã xem';
+    return conversation.type === 'Group' ? t('seenBy') + names.join(', ') : t('seen');
 }
 
 function addMessage(message, scroll) {
@@ -773,7 +898,7 @@ function cancelEdit() {
 $('cancelEditBtn').onclick = cancelEdit;
 
 async function recallMessage(message) {
-    if (!confirm('Bạn muốn thu hồi tin nhắn này?')) return;
+    if (!confirm(t('confirmRecall'))) return;
     if (editingMessage?.id === message.id) cancelEdit();
     await connection.invoke('DeleteMessage', message.id);
 }
@@ -1047,9 +1172,9 @@ function renderUsers() {
         const text = el('div', 'text');
         text.append(
             el('div', 'name', user.displayName),
-            el('div', 'preview', isOnline ? 'Đang online' : '@' + user.userName)
+            el('div', 'preview', isOnline ? t('online') : '@' + user.userName)
         );
-        item.append(makeAvatar(user.displayName, false, isOnline), text);
+        item.append(makeAvatar(user.displayName, false, isOnline, false, user.avatarUrl), text);
         item.onclick = () => startDirectChat(user.id);
         return item;
     }));
@@ -1078,7 +1203,7 @@ $('newGroupBtn').onclick = async () => {
         const checkbox = el('input');
         checkbox.type = 'checkbox';
         checkbox.value = user.id;
-        label.append(checkbox, makeAvatar(user.displayName, false, onlineUsers.has(user.id), true), el('span', '', user.displayName));
+        label.append(checkbox, makeAvatar(user.displayName, false, onlineUsers.has(user.id), true, user.avatarUrl), el('span', '', user.displayName));
         return label;
     }));
     $('groupDialog').showModal();
@@ -1117,12 +1242,12 @@ async function renderMembers() {
     $('memberList').replaceChildren(...conversation.members.map(member => {
         const item = el('li');
         const info = el('div', 'member-info');
-        info.append(makeAvatar(member.displayName, false, onlineUsers.has(member.userId), true), el('span', '', member.displayName));
-        if (member.role === 'Owner') info.append(el('span', 'role-tag', 'Trưởng nhóm'));
+        info.append(makeAvatar(member.displayName, false, onlineUsers.has(member.userId), true, member.avatarUrl), el('span', '', member.displayName));
+        if (member.role === 'Owner') info.append(el('span', 'role-tag', t('ownerTag')));
         item.append(info);
 
         if (isOwner && member.userId !== me.id) {
-            const removeBtn = el('button', 'danger small', 'Xóa');
+            const removeBtn = el('button', 'danger small', t('remove'));
             removeBtn.onclick = () => removeMember(member.userId);
             item.append(removeBtn);
         }
@@ -1145,7 +1270,7 @@ async function renderMembers() {
 }
 
 function emptyOption() {
-    const option = el('option', '', 'Không còn ai để thêm');
+    const option = el('option', '', t('noOneToAdd'));
     option.value = '';
     return option;
 }
@@ -1177,7 +1302,7 @@ function updatePushUi(enabled) {
     pushSubscribed = enabled;
     $('pushBtn').hidden = false;
     $('pushBtn').classList.toggle('active', enabled);
-    $('pushBtn').title = enabled ? 'Thông báo đẩy đang bật (bấm để tắt)' : 'Bật thông báo đẩy';
+    $('pushBtn').title = enabled ? t('pushOn') : t('pushOff');
 }
 
 async function setupPush() {
@@ -1198,7 +1323,7 @@ async function setupPush() {
         }
 
         if (await Notification.requestPermission() !== 'granted')
-            return showError('Bạn chưa cho phép trình duyệt hiện thông báo');
+            return showError(t('pushDenied'));
 
         const { publicKey } = await api('GET', '/api/push/vapid-public-key');
         await savePushSubscription(await registration.pushManager.subscribe({
@@ -1223,5 +1348,76 @@ async function disablePush() {
     await subscription.unsubscribe();
 }
 
+function onUserUpdated(user) {
+    if (user.id === me.id) {
+        me = user;
+        localStorage.setItem('me', JSON.stringify(me));
+        $('myName').textContent = me.displayName;
+        setAvatar($('myAvatar'), me.displayName, false, false, me.avatarUrl);
+    }
+
+    const foundUser = users.find(u => u.id === user.id);
+    if (foundUser) {
+        foundUser.displayName = user.displayName;
+        foundUser.avatarUrl = user.avatarUrl;
+    }
+
+    for (const c of conversations) {
+        const m = c.members.find(x => x.userId === user.id);
+        if (m) {
+            m.displayName = user.displayName;
+            m.avatarUrl = user.avatarUrl;
+        }
+    }
+
+    renderConversations();
+    renderUsers();
+    renderHeader();
+    if ($('membersDialog').open) renderMembers();
+}
+
+function openProfileDialog() {
+    draftAvatarUrl = me.avatarUrl || null;
+    $('profileDisplayName').value = me.displayName || '';
+    setAvatar($('profileAvatarPreview'), me.displayName, false, false, draftAvatarUrl);
+    $('profileDialog').showModal();
+}
+
+$('userProfileBtn').onclick = openProfileDialog;
+$('profileBtn').onclick = openProfileDialog;
+$('profileCancelBtn').onclick = () => $('profileDialog').close();
+$('profileCloseIcon').onclick = () => $('profileDialog').close();
+
+$('avatarUploadBtn').onclick = () => $('avatarFileInput').click();
+$('avatarFileInput').onchange = async () => {
+    const file = $('avatarFileInput').files[0];
+    $('avatarFileInput').value = '';
+    if (!file) return;
+
+    const uploaded = await uploadFile(file);
+    if (!uploaded.isImage) return showError(t('onlyImageError'));
+    draftAvatarUrl = uploaded.url;
+    setAvatar($('profileAvatarPreview'), $('profileDisplayName').value || me.displayName, false, false, draftAvatarUrl);
+};
+
+$('avatarResetBtn').onclick = () => {
+    draftAvatarUrl = null;
+    setAvatar($('profileAvatarPreview'), $('profileDisplayName').value || me.displayName, false, false, null);
+};
+
+$('profileDisplayName').oninput = () => {
+    setAvatar($('profileAvatarPreview'), $('profileDisplayName').value || me.displayName, false, false, draftAvatarUrl);
+};
+
+$('profileSaveBtn').onclick = async () => {
+    const displayName = $('profileDisplayName').value.trim();
+    const data = await api('PUT', '/api/auth/profile', { displayName, avatarUrl: draftAvatarUrl });
+    token = data.token;
+    localStorage.setItem('token', token);
+    onUserUpdated(data.user);
+    $('profileDialog').close();
+};
+
+applyLang(currentLang);
 if (token) startChat();
 else $('authView').hidden = false;

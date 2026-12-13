@@ -4,41 +4,44 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chat Realtime</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
     <form id="authView" class="auth" hidden>
         <div class="auth-card">
-            <div class="brand">
-                <div class="brand-logo" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                    </svg>
+            <div class="brand-row">
+                <div class="brand">
+                    <div class="brand-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 data-i18n="appTitle">Chat Realtime</h1>
+                        <p class="subtitle" data-i18n="authSubtitle">Nhắn tin thời gian thực bằng WebSocket & SignalR</p>
+                    </div>
                 </div>
-                <div>
-                    <h1>Chat Realtime</h1>
-                    <p class="subtitle">Nhắn tin thời gian thực bằng WebSocket & SignalR</p>
-                </div>
+                <button id="authLangBtn" type="button" class="lang-btn" data-i18n-title="langTitle" title="Chuyển ngôn ngữ (VI / EN)">VI</button>
             </div>
 
             <div class="tabs">
-                <button id="loginTab" type="button" class="tab active">Đăng nhập</button>
-                <button id="registerTab" type="button" class="tab">Đăng ký</button>
+                <button id="loginTab" type="button" class="tab active" data-i18n="login">Đăng nhập</button>
+                <button id="registerTab" type="button" class="tab" data-i18n="register">Đăng ký</button>
             </div>
 
             <label class="field">
-                <span>Tên đăng nhập</span>
-                <input id="userName" placeholder="Nhập tên đăng nhập" autocomplete="username" required>
+                <span data-i18n="userName">Tên đăng nhập</span>
+                <input id="userName" data-i18n-placeholder="userNamePlaceholder" placeholder="Nhập tên đăng nhập" autocomplete="username" required>
             </label>
 
             <label id="displayNameField" class="field" hidden>
-                <span>Tên hiển thị</span>
-                <input id="displayName" placeholder="Tên hiển thị với mọi người">
+                <span data-i18n="displayName">Tên hiển thị</span>
+                <input id="displayName" data-i18n-placeholder="displayNamePlaceholder" placeholder="Tên hiển thị với mọi người">
             </label>
 
             <label class="field">
-                <span>Mật khẩu</span>
-                <input id="password" type="password" placeholder="Ít nhất 6 ký tự" autocomplete="current-password" required>
+                <span data-i18n="password">Mật khẩu</span>
+                <input id="password" type="password" data-i18n-placeholder="passwordPlaceholder" placeholder="Ít nhất 6 ký tự" autocomplete="current-password" required>
             </label>
 
             <p id="authError" class="error"></p>
@@ -49,7 +52,7 @@
     <div id="chatView" class="chat" hidden>
         <aside>
             <header class="user-bar">
-                <div class="user-profile">
+                <div id="userProfileBtn" class="user-profile clickable" data-i18n-title="profileHint" title="Đổi ảnh đại diện & tên hiển thị">
                     <div id="myAvatar" class="avatar"></div>
                     <div class="user-meta">
                         <strong id="myName"></strong>
@@ -60,7 +63,14 @@
                     </div>
                 </div>
                 <div class="icon-actions">
-                    <button id="themeBtn" type="button" class="icon-btn" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện">
+                    <button id="langBtn" type="button" class="lang-btn" data-i18n-title="langTitle" title="Chuyển ngôn ngữ (VI / EN)">VI</button>
+                    <button id="profileBtn" type="button" class="icon-btn" data-i18n-title="profileBtnTitle" title="Đổi avatar & hồ sơ" aria-label="Đổi avatar">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                    </button>
+                    <button id="themeBtn" type="button" class="icon-btn" data-i18n-title="themeTitle" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện">
                         <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
                         </svg>
@@ -82,7 +92,7 @@
                             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                         </svg>
                     </button>
-                    <button id="logoutBtn" type="button" class="icon-btn danger-hover" title="Đăng xuất" aria-label="Đăng xuất">
+                    <button id="logoutBtn" type="button" class="icon-btn danger-hover" data-i18n-title="logoutTitle" title="Đăng xuất" aria-label="Đăng xuất">
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                             <polyline points="16 17 21 12 16 7"></polyline>
@@ -100,15 +110,15 @@
                     </svg>
                     <input id="search" placeholder="Tìm hội thoại...">
                 </div>
-                <button id="newGroupBtn" type="button" class="primary small" title="Tạo nhóm mới">+ Nhóm</button>
+                <button id="newGroupBtn" type="button" class="primary small" data-i18n="newGroup" data-i18n-title="newGroupTitle" title="Tạo nhóm mới">+ Nhóm</button>
             </div>
 
             <div class="tabs sidebar-tabs">
                 <button id="tabConversations" type="button" class="tab active">
-                    Hội thoại <span id="totalUnread" class="pill" hidden>0</span>
+                    <span data-i18n="tabConversations">Hội thoại</span> <span id="totalUnread" class="pill" hidden>0</span>
                 </button>
                 <button id="tabUsers" type="button" class="tab">
-                    Mọi người <span id="onlineCount" class="pill neutral">0</span>
+                    <span data-i18n="tabUsers">Mọi người</span> <span id="onlineCount" class="pill neutral">0</span>
                 </button>
             </div>
 
@@ -127,11 +137,11 @@
                             <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
                         </svg>
                     </div>
-                    <h2>Chào mừng đến Chat Realtime</h2>
-                    <p>Chọn một hội thoại bên trái hoặc bắt đầu cuộc trò chuyện mới với mọi người.</p>
+                    <h2 data-i18n="emptyTitle">Chào mừng đến Chat Realtime</h2>
+                    <p data-i18n="emptyDesc">Chọn một hội thoại bên trái hoặc bắt đầu cuộc trò chuyện mới với mọi người.</p>
                     <div class="empty-actions">
-                        <button id="emptyFindBtn" type="button" class="secondary">Xem mọi người</button>
-                        <button id="emptyGroupBtn" type="button" class="primary">Tạo nhóm mới</button>
+                        <button id="emptyFindBtn" type="button" class="secondary" data-i18n="emptyFind">Xem mọi người</button>
+                        <button id="emptyGroupBtn" type="button" class="primary" data-i18n="emptyGroup">Tạo nhóm mới</button>
                     </div>
                 </div>
             </div>
@@ -139,7 +149,7 @@
             <section id="conversationView" hidden>
                 <header class="chat-header">
                     <div class="chat-header-left">
-                        <button id="backBtn" type="button" class="icon-btn mobile-only" title="Quay lại" aria-label="Quay lại">
+                        <button id="backBtn" type="button" class="icon-btn mobile-only" data-i18n-title="back" title="Quay lại" aria-label="Quay lại">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="19" y1="12" x2="5" y2="12"></line>
                                 <polyline points="12 19 5 12 12 5"></polyline>
@@ -152,7 +162,17 @@
                         </div>
                     </div>
                     <div class="header-actions">
-                        <button id="searchMsgBtn" type="button" class="icon-btn" title="Tìm tin nhắn trong lịch sử" aria-label="Tìm tin nhắn">
+                        <button id="chatThemeBtn" type="button" class="secondary small" data-i18n-title="chatBgTitle" title="Chủ đề & ảnh nền" aria-label="Chủ đề và ảnh nền">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+                                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+                                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+                                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+                            </svg>
+                            <span class="btn-label" data-i18n="chatBg">Ảnh nền</span>
+                        </button>
+                        <button id="searchMsgBtn" type="button" class="icon-btn" data-i18n-title="searchMsgTitle" title="Tìm tin nhắn trong lịch sử" aria-label="Tìm tin nhắn">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -164,22 +184,22 @@
                                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                             </svg>
                         </button>
-                        <button id="membersBtn" type="button" class="secondary small" hidden>Thành viên</button>
+                        <button id="membersBtn" type="button" class="secondary small" data-i18n="members" hidden>Thành viên</button>
                     </div>
                 </header>
 
                 <div id="msgSearchBar" class="msg-search-bar" hidden>
                     <div class="msg-search-row">
-                        <input id="msgSearchInput" placeholder="Tìm kiếm trong lịch sử tin nhắn...">
+                        <input id="msgSearchInput" data-i18n-placeholder="msgSearchPlaceholder" placeholder="Tìm kiếm trong lịch sử tin nhắn...">
                         <button id="msgSearchClose" type="button" class="icon-btn" aria-label="Đóng tìm kiếm">✕</button>
                     </div>
                     <ul id="msgSearchResults" class="msg-search-results"></ul>
                 </div>
 
-                <div class="messages-wrap">
-                    <div id="loadingOlder" class="loading-older" hidden>Đang tải tin nhắn cũ...</div>
+                <div id="messagesWrap" class="messages-wrap">
+                    <div id="loadingOlder" class="loading-older" data-i18n="loadingOlder" hidden>Đang tải tin nhắn cũ...</div>
                     <div id="messages"></div>
-                    <button id="scrollBottomBtn" type="button" class="scroll-bottom" title="Xuống tin nhắn mới nhất" aria-label="Xuống cuối" hidden>
+                    <button id="scrollBottomBtn" type="button" class="scroll-bottom" data-i18n-title="scrollBottom" title="Xuống tin nhắn mới nhất" aria-label="Xuống cuối" hidden>
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <polyline points="6 9 12 15 18 9"></polyline>
                         </svg>
@@ -189,24 +209,24 @@
                 <div id="typingBar" class="typing-bar" hidden></div>
 
                 <div id="editBar" class="composer-banner" hidden>
-                    <span>Đang sửa tin nhắn: <strong id="editPreview"></strong></span>
+                    <span><span data-i18n="editingPrefix">Đang sửa tin nhắn:</span> <strong id="editPreview"></strong></span>
                     <button id="cancelEditBtn" type="button" class="icon-btn" aria-label="Hủy sửa">✕</button>
                 </div>
 
                 <div id="attachBar" class="composer-banner" hidden>
-                    <span>Đính kèm: <strong id="attachName"></strong></span>
+                    <span><span data-i18n="attachPrefix">Đính kèm:</span> <strong id="attachName"></strong></span>
                     <button id="cancelAttachBtn" type="button" class="icon-btn" aria-label="Hủy đính kèm">✕</button>
                 </div>
 
                 <form id="composer">
                     <input id="fileInput" type="file" hidden accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx">
-                    <button id="attachBtn" type="button" class="icon-btn" title="Gửi ảnh hoặc tệp" aria-label="Đính kèm tệp">
+                    <button id="attachBtn" type="button" class="icon-btn" data-i18n-title="attachTitle" title="Gửi ảnh hoặc tệp" aria-label="Đính kèm tệp">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
                         </svg>
                     </button>
                     <div class="emoji-wrap">
-                        <button id="emojiBtn" type="button" class="icon-btn" title="Biểu tượng cảm xúc" aria-label="Biểu tượng cảm xúc">
+                        <button id="emojiBtn" type="button" class="icon-btn" data-i18n-title="emojiTitle" title="Biểu tượng cảm xúc" aria-label="Biểu tượng cảm xúc">
                             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
@@ -216,8 +236,8 @@
                         </button>
                         <div id="emojiPicker" class="emoji-picker" hidden></div>
                     </div>
-                    <textarea id="messageInput" rows="1" maxlength="2000" placeholder="Nhập tin nhắn..."></textarea>
-                    <button id="sendBtn" type="submit" class="send-btn" title="Gửi tin nhắn" aria-label="Gửi" disabled>
+                    <textarea id="messageInput" rows="1" maxlength="2000" data-i18n-placeholder="messagePlaceholder" placeholder="Nhập tin nhắn..."></textarea>
+                    <button id="sendBtn" type="submit" class="send-btn" data-i18n-title="sendTitle" title="Gửi tin nhắn" aria-label="Gửi" disabled>
                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="22" y1="2" x2="11" y2="13"></line>
                             <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
@@ -230,41 +250,78 @@
 
     <dialog id="groupDialog">
         <div class="dialog-head">
-            <h3>Tạo nhóm mới</h3>
+            <h3 data-i18n="createGroupTitle">Tạo nhóm mới</h3>
             <button id="groupCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
         </div>
-        <input id="groupName" placeholder="Nhập tên nhóm...">
-        <div class="dialog-sub">Chọn thành viên</div>
+        <input id="groupName" data-i18n-placeholder="groupNamePlaceholder" placeholder="Nhập tên nhóm...">
+        <div class="dialog-sub" data-i18n="selectMembers">Chọn thành viên</div>
         <div id="groupUsers" class="checks"></div>
         <div class="actions">
-            <button id="groupCancelBtn" type="button" class="secondary">Hủy</button>
-            <button id="groupCreateBtn" type="button" class="primary">Tạo nhóm</button>
+            <button id="groupCancelBtn" type="button" class="secondary" data-i18n="cancel">Hủy</button>
+            <button id="groupCreateBtn" type="button" class="primary" data-i18n="createGroupBtn">Tạo nhóm</button>
         </div>
     </dialog>
 
     <dialog id="membersDialog">
         <div class="dialog-head">
-            <h3>Thành viên nhóm</h3>
+            <h3 data-i18n="groupMembersTitle">Thành viên nhóm</h3>
             <button id="membersCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
         </div>
         <div id="renameGroupRow" class="actions add-member-row" hidden>
-            <input id="renameGroupInput" placeholder="Tên nhóm...">
-            <button id="renameGroupBtn" type="button" class="secondary">Đổi tên</button>
+            <input id="renameGroupInput" data-i18n-placeholder="renamePlaceholder" placeholder="Tên nhóm...">
+            <button id="renameGroupBtn" type="button" class="secondary" data-i18n="rename">Đổi tên</button>
         </div>
         <ul id="memberList" class="member-list"></ul>
         <div id="addMemberRow" class="actions add-member-row">
             <select id="addMemberSelect"></select>
-            <button id="addMemberBtn" type="button" class="primary">Thêm</button>
+            <button id="addMemberBtn" type="button" class="primary" data-i18n="add">Thêm</button>
         </div>
         <div class="actions">
-            <button id="leaveBtn" type="button" class="danger">Rời nhóm</button>
-            <button id="membersCloseBtn" type="button" class="secondary">Đóng</button>
+            <button id="leaveBtn" type="button" class="danger" data-i18n="leaveGroup">Rời nhóm</button>
+            <button id="membersCloseBtn" type="button" class="secondary" data-i18n="close">Đóng</button>
+        </div>
+    </dialog>
+
+    <dialog id="bgDialog">
+        <div class="dialog-head">
+            <h3 data-i18n="bgDialogTitle">Chủ đề & ảnh nền</h3>
+            <button id="bgCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div id="bgPresets" class="bg-grid"></div>
+        <input id="bgFileInput" type="file" hidden accept=".jpg,.jpeg,.png,.gif,.webp">
+        <div class="actions">
+            <button id="bgUploadBtn" type="button" class="secondary" data-i18n="chooseBgImage">Chọn ảnh từ máy</button>
+            <button id="bgCloseBtn" type="button" class="primary" data-i18n="close">Đóng</button>
+        </div>
+    </dialog>
+
+    <dialog id="profileDialog">
+        <div class="dialog-head">
+            <h3 data-i18n="profileDialogTitle">Đổi avatar & hồ sơ</h3>
+            <button id="profileCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div class="profile-preview">
+            <div id="profileAvatarPreview" class="avatar large"></div>
+            <input id="avatarFileInput" type="file" hidden accept=".jpg,.jpeg,.png,.gif,.webp">
+            <div class="actions">
+                <button id="avatarUploadBtn" type="button" class="secondary small" data-i18n="chooseAvatar">Chọn ảnh đại diện</button>
+                <button id="avatarResetBtn" type="button" class="secondary small" data-i18n="useInitials">Dùng chữ cái</button>
+            </div>
+        </div>
+        <label class="field">
+            <span data-i18n="displayName">Tên hiển thị</span>
+            <input id="profileDisplayName" maxlength="50" data-i18n-placeholder="displayName" placeholder="Tên hiển thị">
+        </label>
+        <div class="actions">
+            <button id="profileCancelBtn" type="button" class="secondary" data-i18n="cancel">Hủy</button>
+            <button id="profileSaveBtn" type="button" class="primary" data-i18n="saveChanges">Lưu thay đổi</button>
         </div>
     </dialog>
 
     <div id="toast" class="toast" hidden></div>
 
     <script src="lib/signalr.min.js"></script>
-    <script src="app.js"></script>
+    <script src="i18n.js?v=6"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>

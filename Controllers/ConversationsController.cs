@@ -28,14 +28,15 @@ public class ConversationsController(AppDbContext db, ChatService chat, IHubCont
                 m.Conversation.Name,
                 m.Conversation.Members
                     .OrderBy(x => x.JoinedAt)
-                    .Select(x => new MemberDto(x.UserId, x.User.DisplayName, x.Role, x.LastReadMessageId))
+                    .Select(x => new MemberDto(x.UserId, x.User.DisplayName, x.Role, x.LastReadMessageId, x.User.AvatarUrl))
                     .ToList(),
                 m.Conversation.Messages.AsQueryable()
                     .OrderByDescending(x => x.Id)
                     .Select(MessageDto.FromMessage)
                     .FirstOrDefault(),
                 m.Conversation.Messages.Count(x => x.Id > m.LastReadMessageId && x.SenderId != userId),
-                m.IsMuted))
+                m.IsMuted,
+                m.Conversation.Theme))
             .ToListAsync();
     }
 
@@ -120,6 +121,26 @@ public class ConversationsController(AppDbContext db, ChatService chat, IHubCont
         member.IsMuted = request.IsMuted;
         await db.SaveChangesAsync();
         return Ok(new { isMuted = member.IsMuted });
+    }
+
+    [HttpPut("{id}/theme")]
+    public async Task<IActionResult> SetTheme(int id, ThemeConversationRequest request)
+    {
+        if (!await chat.IsMemberAsync(id, UserId)) return Forbid();
+
+        var theme = string.IsNullOrWhiteSpace(request.Theme) ? null : request.Theme.Trim();
+        var valid = theme == null || (theme.Length <= 300 && (theme.StartsWith("/uploads/") || theme.All(c => char.IsLetterOrDigit(c) || c == '-')));
+        if (!valid) return BadRequest(new { error = "Chủ đề không hợp lệ" });
+
+        var conversation = await db.Conversations.FindAsync(id);
+        if (conversation == null) return NotFound();
+
+        conversation.Theme = theme;
+        await db.SaveChangesAsync();
+
+        await chat.SendSystemMessageAsync(id, UserId, $"{DisplayName} đã đổi ảnh nền cuộc trò chuyện");
+        await hub.Clients.Group(ChatService.GroupName(id)).SendAsync("ConversationUpdated", id);
+        return Ok(new { theme });
     }
 
     [HttpPost("{id}/members")]
