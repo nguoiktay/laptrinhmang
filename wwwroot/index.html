@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat Realtime</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <form id="authView" class="auth" hidden>
+        <div class="auth-card">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Chat Realtime</h1>
+                    <p class="subtitle">Nhắn tin thời gian thực bằng WebSocket & SignalR</p>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button id="loginTab" type="button" class="tab active">Đăng nhập</button>
+                <button id="registerTab" type="button" class="tab">Đăng ký</button>
+            </div>
+
+            <label class="field">
+                <span>Tên đăng nhập</span>
+                <input id="userName" placeholder="Nhập tên đăng nhập" autocomplete="username" required>
+            </label>
+
+            <label id="displayNameField" class="field" hidden>
+                <span>Tên hiển thị</span>
+                <input id="displayName" placeholder="Tên hiển thị với mọi người">
+            </label>
+
+            <label class="field">
+                <span>Mật khẩu</span>
+                <input id="password" type="password" placeholder="Ít nhất 6 ký tự" autocomplete="current-password" required>
+            </label>
+
+            <p id="authError" class="error"></p>
+            <button id="authSubmitBtn" type="submit" class="primary">Đăng nhập</button>
+        </div>
+    </form>
+
+    <div id="chatView" class="chat" hidden>
+        <aside>
+            <header class="user-bar">
+                <div class="user-profile">
+                    <div id="myAvatar" class="avatar"></div>
+                    <div class="user-meta">
+                        <strong id="myName"></strong>
+                        <div class="user-sub">
+                            <span id="connectionDot" class="mini-dot online"></span>
+                            <span id="connectionState">Đang hoạt động</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="icon-actions">
+                    <button id="themeBtn" type="button" class="icon-btn" title="Đổi giao diện sáng / tối" aria-label="Đổi giao diện">
+                        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="5"></circle>
+                            <line x1="12" y1="1" x2="12" y2="3"></line>
+                            <line x1="12" y1="21" x2="12" y2="23"></line>
+                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                            <line x1="1" y1="12" x2="3" y2="12"></line>
+                            <line x1="21" y1="12" x2="23" y2="12"></line>
+                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                        </svg>
+                    </button>
+                    <button id="pushBtn" type="button" class="icon-btn" title="Bật thông báo đẩy" aria-label="Thông báo đẩy" hidden>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </button>
+                    <button id="logoutBtn" type="button" class="icon-btn danger-hover" title="Đăng xuất" aria-label="Đăng xuất">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="sidebar-controls">
+                <div class="search-box">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input id="search" placeholder="Tìm hội thoại...">
+                </div>
+                <button id="newGroupBtn" type="button" class="primary small" title="Tạo nhóm mới">+ Nhóm</button>
+            </div>
+
+            <div class="tabs sidebar-tabs">
+                <button id="tabConversations" type="button" class="tab active">
+                    Hội thoại <span id="totalUnread" class="pill" hidden>0</span>
+                </button>
+                <button id="tabUsers" type="button" class="tab">
+                    Mọi người <span id="onlineCount" class="pill neutral">0</span>
+                </button>
+            </div>
+
+            <div class="sidebar-lists">
+                <ul id="conversationList" class="list"></ul>
+                <ul id="userList" class="list" hidden></ul>
+                <p id="sidebarEmpty" class="sidebar-empty" hidden></p>
+            </div>
+        </aside>
+
+        <main>
+            <div id="emptyState" class="empty">
+                <div class="empty-card">
+                    <div class="empty-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                        </svg>
+                    </div>
+                    <h2>Chào mừng đến Chat Realtime</h2>
+                    <p>Chọn một hội thoại bên trái hoặc bắt đầu cuộc trò chuyện mới với mọi người.</p>
+                    <div class="empty-actions">
+                        <button id="emptyFindBtn" type="button" class="secondary">Xem mọi người</button>
+                        <button id="emptyGroupBtn" type="button" class="primary">Tạo nhóm mới</button>
+                    </div>
+                </div>
+            </div>
+
+            <section id="conversationView" hidden>
+                <header class="chat-header">
+                    <div class="chat-header-left">
+                        <button id="backBtn" type="button" class="icon-btn mobile-only" title="Quay lại" aria-label="Quay lại">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="19" y1="12" x2="5" y2="12"></line>
+                                <polyline points="12 19 5 12 12 5"></polyline>
+                            </svg>
+                        </button>
+                        <div id="headerAvatar" class="avatar"></div>
+                        <div class="chat-title-wrap">
+                            <strong id="title"></strong>
+                            <div id="status"></div>
+                        </div>
+                    </div>
+                    <div class="header-actions">
+                        <button id="searchMsgBtn" type="button" class="icon-btn" title="Tìm tin nhắn trong lịch sử" aria-label="Tìm tin nhắn">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                        </button>
+                        <button id="muteBtn" type="button" class="icon-btn" title="Tắt / bật thông báo hội thoại" aria-label="Thông báo hội thoại">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                        </button>
+                        <button id="membersBtn" type="button" class="secondary small" hidden>Thành viên</button>
+                    </div>
+                </header>
+
+                <div id="msgSearchBar" class="msg-search-bar" hidden>
+                    <div class="msg-search-row">
+                        <input id="msgSearchInput" placeholder="Tìm kiếm trong lịch sử tin nhắn...">
+                        <button id="msgSearchClose" type="button" class="icon-btn" aria-label="Đóng tìm kiếm">✕</button>
+                    </div>
+                    <ul id="msgSearchResults" class="msg-search-results"></ul>
+                </div>
+
+                <div class="messages-wrap">
+                    <div id="loadingOlder" class="loading-older" hidden>Đang tải tin nhắn cũ...</div>
+                    <div id="messages"></div>
+                    <button id="scrollBottomBtn" type="button" class="scroll-bottom" title="Xuống tin nhắn mới nhất" aria-label="Xuống cuối" hidden>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                </div>
+
+                <div id="typingBar" class="typing-bar" hidden></div>
+
+                <div id="editBar" class="composer-banner" hidden>
+                    <span>Đang sửa tin nhắn: <strong id="editPreview"></strong></span>
+                    <button id="cancelEditBtn" type="button" class="icon-btn" aria-label="Hủy sửa">✕</button>
+                </div>
+
+                <div id="attachBar" class="composer-banner" hidden>
+                    <span>Đính kèm: <strong id="attachName"></strong></span>
+                    <button id="cancelAttachBtn" type="button" class="icon-btn" aria-label="Hủy đính kèm">✕</button>
+                </div>
+
+                <form id="composer">
+                    <input id="fileInput" type="file" hidden accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.zip,.doc,.docx,.xls,.xlsx">
+                    <button id="attachBtn" type="button" class="icon-btn" title="Gửi ảnh hoặc tệp" aria-label="Đính kèm tệp">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                        </svg>
+                    </button>
+                    <div class="emoji-wrap">
+                        <button id="emojiBtn" type="button" class="icon-btn" title="Biểu tượng cảm xúc" aria-label="Biểu tượng cảm xúc">
+                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                            </svg>
+                        </button>
+                        <div id="emojiPicker" class="emoji-picker" hidden></div>
+                    </div>
+                    <textarea id="messageInput" rows="1" maxlength="2000" placeholder="Nhập tin nhắn..."></textarea>
+                    <button id="sendBtn" type="submit" class="send-btn" title="Gửi tin nhắn" aria-label="Gửi" disabled>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="groupDialog">
+        <div class="dialog-head">
+            <h3>Tạo nhóm mới</h3>
+            <button id="groupCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
+        </div>
+        <input id="groupName" placeholder="Nhập tên nhóm...">
+        <div class="dialog-sub">Chọn thành viên</div>
+        <div id="groupUsers" class="checks"></div>
+        <div class="actions">
+            <button id="groupCancelBtn" type="button" class="secondary">Hủy</button>
+            <button id="groupCreateBtn" type="button" class="primary">Tạo nhóm</button>
+        </div>
+    </dialog>
+
+    <dialog id="membersDialog">
+        <div class="dialog-head">
+            <h3>Thành viên nhóm</h3>
+            <button id="membersCloseIcon" type="button" class="icon-btn" aria-label="Đóng">✕</button>
+        </div>
+        <div id="renameGroupRow" class="actions add-member-row" hidden>
+            <input id="renameGroupInput" placeholder="Tên nhóm...">
+            <button id="renameGroupBtn" type="button" class="secondary">Đổi tên</button>
+        </div>
+        <ul id="memberList" class="member-list"></ul>
+        <div id="addMemberRow" class="actions add-member-row">
+            <select id="addMemberSelect"></select>
+            <button id="addMemberBtn" type="button" class="primary">Thêm</button>
+        </div>
+        <div class="actions">
+            <button id="leaveBtn" type="button" class="danger">Rời nhóm</button>
+            <button id="membersCloseBtn" type="button" class="secondary">Đóng</button>
+        </div>
+    </dialog>
+
+    <div id="toast" class="toast" hidden></div>
+
+    <script src="lib/signalr.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
